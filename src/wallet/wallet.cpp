@@ -844,7 +844,12 @@ void CWallet::AddToSpends(const CWalletTx& wtx)
 bool CWallet::EncryptWallet(const SecureString& strWalletPassphrase)
 {
     // Only descriptor wallets can be encrypted
-    Assert(IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS));
+    if (!IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS))
+        return false;
+
+    // There Is Nothing To Encrypt In A Wallet Without Private Keys, Do Not Pretend That It Is Encrypted
+    if (IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS))
+        return false;
 
     if (HasEncryptionKeys())
         return false;
@@ -2378,7 +2383,10 @@ DBErrors CWallet::PopulateWalletFromDB(bilingual_str& error, std::vector<bilingu
                                        " Rescanning wallet."), wallet_file));
         break;
     case DBErrors::CORRUPT:
-        error = strprintf(_("Error loading %s: Wallet corrupted"), wallet_file);
+        if (!IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS))
+            error = strprintf(_("Error loading %s: Wallet is not a descriptor wallet. Legacy wallets are not supported by this version and must be migrated with an older release, otherwise the wallet file is damaged."), wallet_file);
+        else
+            error = strprintf(_("Error loading %s: Wallet corrupted"), wallet_file);
         break;
     case DBErrors::TOO_NEW:
         error = strprintf(_("Error loading %s: Wallet requires newer version of %s"), wallet_file, CLIENT_NAME);
@@ -3136,6 +3144,12 @@ std::shared_ptr<CWallet> CWallet::LoadExisting(WalletContext& context, const std
     auto nLoadWalletRet = walletInstance->PopulateWalletFromDB(error, warnings);
     bool rescan_required = nLoadWalletRet == DBErrors::NEED_RESCAN;
     if (nLoadWalletRet != DBErrors::LOAD_OK && nLoadWalletRet != DBErrors::NONCRITICAL_ERROR && !rescan_required) {
+        return nullptr;
+    }
+
+    // An Existing Wallet Without Flags Record Is Not A Descriptor Wallet Either, Refuse It Rather Than Aborting Later
+    if (!walletInstance->IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS)) {
+        error = strprintf(_("Error loading %s: Wallet is not a descriptor wallet. Legacy wallets are not supported by this version and must be migrated with an older release, otherwise the wallet file is damaged."), walletFile);
         return nullptr;
     }
 

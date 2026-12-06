@@ -2237,6 +2237,10 @@ bool AppInitMain(NodeContext& node, interfaces::BlockAndHeaderTipInfo* tip_info)
         onion_service_target = connOptions.onion_binds.front();
     } else if (!connOptions.vBinds.empty()) {
         onion_service_target = connOptions.vBinds.front();
+    } else if (listenonion) {
+        // Tor Is Disabled by Default, so the Default Onion Bind Is Only Created if -listenonion Is Set
+        onion_service_target = DefaultOnionServiceTarget(default_bind_port_onion);
+        connOptions.onion_binds.push_back(onion_service_target);
     }
 
     if (listenonion) {

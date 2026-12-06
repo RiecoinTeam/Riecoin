@@ -369,6 +369,8 @@ static const CRPCConvertParam vRPCConvertParams[] =
     { "decodepsbt", 0, "psbt", ParamFormat::STRING },
     { "analyzepsbt", 0, "psbt", ParamFormat::STRING},
     { "verifycode", 1, "code", ParamFormat::STRING },
+    { "verifycode", 2, "context", ParamFormat::STRING },
+    { "generatecode", 1, "context", ParamFormat::STRING },
     { "verifymessage", 1, "signature", ParamFormat::STRING },
     { "verifymessage", 2, "message", ParamFormat::STRING },
     { "getnewaddress", 0, "label", ParamFormat::STRING },

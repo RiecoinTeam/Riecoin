@@ -137,6 +137,15 @@ bool LoadWallets(WalletContext& context)
             if (!database && status == DatabaseStatus::FAILED_NOT_FOUND) {
                 continue;
             }
+            // A Wallet Without The Descriptor Flag Cannot Be Loaded, But A Stale Entry In The Settings Must Not Prevent The Node From Starting
+            if (database) {
+                uint64_t flags(0);
+                const bool hasFlags(database->MakeBatch()->Read(DBKeys::FLAGS, flags));
+                if (!hasFlags || !(flags & WALLET_FLAG_DESCRIPTORS)) {
+                    chain.initWarning(strprintf(_("Skipping wallet %s: Wallet is not a descriptor wallet. Legacy wallets are not supported by this version and must be migrated with an older release, otherwise the wallet file is damaged."), name));
+                    continue;
+                }
+            }
             chain.initMessage(_("Loading wallet…"));
             std::shared_ptr<CWallet> pwallet = database ? CWallet::LoadExisting(context, name, std::move(database), error, warnings) : nullptr;
             if (!warnings.empty()) chain.initWarning(Join(warnings, Untranslated("\n")));

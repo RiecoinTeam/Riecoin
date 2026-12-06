@@ -24,8 +24,10 @@
 #include <wallet/wallet.h>
 
 #include <atomic>
+#include <fstream>
 #include <optional>
 #include <string>
+#include <system_error>
 
 namespace wallet {
 namespace DBKeys {
@@ -256,6 +258,11 @@ static DBErrors LoadWalletFlags(CWallet* pwallet, DatabaseBatch& batch) EXCLUSIV
         if (!pwallet->LoadWalletFlags(flags)) {
             pwallet->WalletLogPrintf("Error reading wallet database: Unknown non-tolerable wallet flags found\n");
             return DBErrors::TOO_NEW;
+        }
+        // All Wallets Must Be Descriptor Wallets, Other Code Relies On It (Legacy Wallets Are Not Supported)
+        if (!pwallet->IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS)) {
+            pwallet->WalletLogPrintf("Error reading wallet database: The descriptor wallet flag is not set (legacy or damaged wallet)\n");
+            return DBErrors::CORRUPT;
         }
     }
     return DBErrors::LOAD_OK;
@@ -865,6 +872,27 @@ void WalletBatch::RegisterTxnListener(const DbTxnListener& l)
     m_txn_listeners.emplace_back(l);
 }
 
+// Whether The File Is A Berkeley DB Btree File (Legacy Wallet), Only Used To Give A Clear Error Message
+static bool IsLegacyBDBFile(const fs::path& path)
+{
+    std::error_code ec;
+    if (!fs::is_regular_file(path, ec) || ec) return false;
+    // A Berkeley DB Btree File Has At Least 4K
+    const auto size(fs::file_size(path, ec));
+    if (ec || size < 4096) return false;
+
+    std::ifstream file{path.std_path(), std::ios::binary};
+    if (!file.is_open()) return false;
+
+    // Magic Bytes Start At Offset 12, 00 05 31 62 (Big Endian) Or 62 31 05 00 (Little Endian)
+    unsigned char magic[4] = {0, 0, 0, 0};
+    file.seekg(12, std::ios::beg);
+    file.read(reinterpret_cast<char*>(magic), sizeof(magic));
+    if (!file) return false;
+    return (magic[0] == 0x00 && magic[1] == 0x05 && magic[2] == 0x31 && magic[3] == 0x62)
+        || (magic[0] == 0x62 && magic[1] == 0x31 && magic[2] == 0x05 && magic[3] == 0x00);
+}
+
 std::unique_ptr<WalletDatabase> MakeDatabase(const fs::path& path, const DatabaseOptions& options, DatabaseStatus& status, bilingual_str& error)
 {
     bool exists, isSqliteFile(false);
@@ -888,6 +916,11 @@ std::unique_ptr<WalletDatabase> MakeDatabase(const fs::path& path, const Databas
     }
 
     if (!isSqliteFile && options.require_existing) {
+        if (IsLegacyBDBFile(path) || IsLegacyBDBFile(SQLiteDataFile(path))) {
+            error = Untranslated(strprintf("Failed to load database path '%s'. This is a legacy (Berkeley DB) wallet, which this version cannot open. The file is not corrupt, do not delete it. Migrate it to a descriptor wallet with an older release that still has migratewallet, then load it here.", fs::PathToString(path)));
+            status = DatabaseStatus::FAILED_BAD_FORMAT;
+            return nullptr;
+        }
         error = Untranslated(strprintf("Failed to load database path '%s'. Data is not in recognized format.", fs::PathToString(path)));
         status = DatabaseStatus::FAILED_BAD_FORMAT;
         return nullptr;

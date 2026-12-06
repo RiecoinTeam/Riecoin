@@ -86,7 +86,7 @@
    <item row="0" column="0">
     <widget class="QLabel" name="infoLabel">
      <property name="text">
-      <string>You can generate codes with a Riecoin address to authenticate yourself. It is recommended to use different addresses for different services.</string>
+      <string>You can generate codes with a Riecoin address to authenticate yourself. It is recommended to use different addresses for different services. If the service gives you a context, enter it below so the code is only valid for this context. Check that the context contains the name of the service you are logging in to: do not generate a code for a context that names another service or no service at all.</string>
      </property>
      <property name="textFormat">
       <enum>Qt::PlainText</enum>
@@ -137,6 +137,16 @@
     </layout>
    </item>
    <item row="2" column="0">
+    <widget class="QLineEdit" name="contextIn">
+     <property name="toolTip">
+      <string>Optional context (service name followed by a challenge) given by the service asking for the code. The code is then only valid for this context. Check that it names the service you are logging in to. Leave empty if the service does not ask for a context.</string>
+     </property>
+     <property name="placeholderText">
+      <string>Context given by the service (optional)</string>
+     </property>
+    </widget>
+   </item>
+   <item row="3" column="0">
     <layout class="QHBoxLayout" name="horizontalLayout_2">
      <property name="spacing">
       <number>0</number>

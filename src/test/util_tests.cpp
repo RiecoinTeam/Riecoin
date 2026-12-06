@@ -1622,6 +1622,25 @@ BOOST_AUTO_TEST_CASE(message_verify)
 
     // BIP-322 tests
 
+    // Anyone can spend destinations (Pay to Anchor, unknown witness version) never verify, even with an empty witness
+    BOOST_CHECK_EQUAL(
+        MessageVerify(
+            "ric1pfees6jykan",
+            "AA==",
+            "Anyone can sign this"),
+        MessageVerificationResult::ERR_ADDRESS_NO_KEY);
+
+    BOOST_CHECK_EQUAL(
+        MessageVerify(
+            "ric1zqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0s0jpjqn",
+            "AA==",
+            "Anyone can sign this"),
+        MessageVerificationResult::ERR_ADDRESS_NO_KEY);
+
+    // Authentication code messages
+    BOOST_CHECK_EQUAL(CodeMessage("", 1700000059), "1700000040");
+    BOOST_CHECK_EQUAL(CodeMessage("MyService", 1700000059), "Riecoin Code:MyService:1700000040");
+
     // privkey: L3VFeEujGtevx9w18HD1fhRbCH67Az2dpCymeRE1SoPK6XQtaN2k
 
     BOOST_CHECK_EQUAL(

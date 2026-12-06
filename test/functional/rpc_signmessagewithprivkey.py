@@ -56,6 +56,8 @@ class SignMessagesWithPrivTest(BitcoinTestFramework):
         # invalid key or address provided
         assert_raises_rpc_error(-5, "Invalid private key", self.nodes[0].signmessagewithprivkey, "invalid_key", message)
         assert_raises_rpc_error(-5, "Invalid address", self.nodes[0].verifymessage, "invalid_addr", signature, message)
+        # messages reserved for generatecode are refused
+        assert_raises_rpc_error(-8, "are reserved for generatecode", self.nodes[0].signmessagewithprivkey, priv_key, "Riecoin Code:Pool A:1700000000")
         # malformed signature provided
         assert_raises_rpc_error(-3, "Malformed base64 encoding", self.nodes[0].verifymessage, 'rric1qvza2pay5kwxw8j2qm6n87wqym3fdr7u5aeta6x', "invalid_sig", message)
 

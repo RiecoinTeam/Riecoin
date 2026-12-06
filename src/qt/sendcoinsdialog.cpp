@@ -33,6 +33,7 @@
 #include <fstream>
 #include <memory>
 #include <optional>
+#include <variant>
 
 #include <QFontMetrics>
 #include <QScrollBar>
@@ -285,8 +286,14 @@ bool SendCoinsDialog::PrepareSendText(QString& question_string, QString& informa
 
     CAmount txFee = m_current_transaction->getTransactionFee();
     QStringList formatted;
+    // Whether A Recipient Is A Raw Hex Script (Legacy P2PKH/P2SH) Rather Than A Bech32m Address, Such Strings Have No Checksum
+    bool rawScriptRecipient(false);
     for (const SendCoinsRecipient &rcp : m_current_transaction->getRecipients())
     {
+        const CTxDestination rcpDestination(DecodeDestination(rcp.address.toStdString()));
+        if (std::holds_alternative<PKHash>(rcpDestination) || std::holds_alternative<ScriptHash>(rcpDestination))
+            rawScriptRecipient = true;
+
         // generate amount string with wallet name in case of multiwallet
         QString amount = GUIUtil::formatAmountWithUnit(rcp.amount);
         if (model->isMultiwallet()) {
@@ -332,6 +339,15 @@ bool SendCoinsDialog::PrepareSendText(QString& question_string, QString& informa
     }
     question_string.append("</span>%1");
 
+    if (rawScriptRecipient) {
+        // Shown In The Main Text So It Is Visible Even When The Recipient List Is Folded In The Details
+        question_string.append("<br /><br /><span style='font-size:10pt; color:#aa0000; font-weight:bold;'>");
+        /*: Warning shown in the send confirmation dialog when a recipient is given as a raw hex script
+            (legacy P2PKH or P2SH destination) instead of a Bech32 address. */
+        question_string.append(tr("Warning: at least one recipient is a raw script in hexadecimal form, not a Bech32 address. This format has no checksum: a single wrong character sends the coins to an unspendable script and they are lost forever. Please double check every character of the destination before sending."));
+        question_string.append("</span>");
+    }
+
     if(txFee > 0)
     {
         // append fee string if a fee is required
@@ -347,6 +363,18 @@ bool SendCoinsDialog::PrepareSendText(QString& question_string, QString& informa
         question_string.append("<span style='color:#aa0000; font-weight:bold;'>");
         question_string.append(GUIUtil::formatAmountHtmlWithUnit(txFee));
         question_string.append("</span><br />");
+
+        // Warn About Unusually High Fees: Either Large In Absolute Terms, Or Absurdly Above The Required Fee, Or Far Above It While Taking A Notable Share Of The Amount Sent
+        const CAmount sentAmount(m_current_transaction->getTotalTransactionAmount());
+        const CAmount requiredTxFee(model->wallet().getRequiredFee(m_current_transaction->getTransactionSize()));
+        // A Zero Required Fee Gives No Reference, Then Only The Absolute Threshold Applies
+        const bool feeFarAboveRequired(requiredTxFee > 0 && (txFee > 1000*requiredTxFee || (txFee > sentAmount/10 && txFee > 100*requiredTxFee)));
+        if (txFee >= COIN/10 || feeFarAboveRequired) {
+            question_string.append("<span style='font-size:10pt; color:#aa0000; font-weight:bold;'>");
+            /*: Warning shown in the send confirmation dialog when the transaction fee is unusually high. */
+            question_string.append(tr("Warning: this fee is unusually high. Please check the fee settings before sending."));
+            question_string.append("</span><br />");
+        }
     }
 
     // append RBF message
