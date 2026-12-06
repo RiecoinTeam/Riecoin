@@ -1,6 +1,6 @@
 package=libxcb_util_image
 $(package)_version=0.4.1
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://xcb.freedesktop.org/dist
 $(package)_file_name=xcb-util-image-$($(package)_version).tar.gz
 $(package)_sha256_hash=0ebd4cf809043fdeb4f980d58cdcf2b527035018924f8c14da76d1c81001293b
 $(package)_dependencies=libxcb libxcb_util

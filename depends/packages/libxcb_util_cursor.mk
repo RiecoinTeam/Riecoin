@@ -1,6 +1,6 @@
 package=libxcb_util_cursor
 $(package)_version=0.1.6
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://xcb.freedesktop.org/dist
 $(package)_file_name=xcb-util-cursor-$($(package)_version).tar.gz
 $(package)_sha256_hash=eae38b2dfc5c529a886e507ef576b12d2a20aa1f149608e4853af760f31be60b
 $(package)_dependencies=libxcb libxcb_util_render libxcb_util_image

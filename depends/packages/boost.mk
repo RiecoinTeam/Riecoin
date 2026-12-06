@@ -1,6 +1,6 @@
 package=boost
 $(package)_version = 1.91.0-1
-$(package)_download_path = https://opecia.xyz/files/src/
+$(package)_download_path = https://github.com/boostorg/boost/releases/download/boost-$($(package)_version)
 $(package)_file_name = boost-$($(package)_version)-cmake.tar.gz
 $(package)_sha256_hash = 8a82bd11a720c70923806c36ee5c26dbd2d630c1eaa1d8fad9a7bd5529908a26
 $(package)_build_subdir = build

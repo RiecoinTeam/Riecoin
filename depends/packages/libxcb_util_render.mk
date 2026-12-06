@@ -1,6 +1,6 @@
 package=libxcb_util_render
 $(package)_version=0.3.10
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://xcb.freedesktop.org/dist
 $(package)_file_name=xcb-util-renderutil-$($(package)_version).tar.gz
 $(package)_sha256_hash=e04143c48e1644c5e074243fa293d88f99005b3c50d1d54358954404e635128a
 $(package)_dependencies=libxcb

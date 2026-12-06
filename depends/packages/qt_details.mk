@@ -1,5 +1,5 @@
 qt_details_version := 6.8.4
-qt_details_download_path := https://opecia.xyz/files/src/
+qt_details_download_path := https://download.qt.io/archive/qt/6.8/$(qt_details_version)/submodules
 qt_details_suffix := everywhere-opensource-src-$(qt_details_version).tar.xz
 
 qt_details_qtbase_file_name := qtbase-$(qt_details_suffix)
@@ -13,7 +13,7 @@ qt_details_qttools_sha256_hash := c6030ea66d7be1ca7e3b40578beb35b0f4ff4014277d8e
 
 qt_details_patches_path := $(PATCHES_PATH)/qt
 
-qt_details_top_download_path := https://opecia.xyz/files/src/qt_details_top
+qt_details_top_download_path := https://raw.githubusercontent.com/qt/qt5/refs/tags/v$(qt_details_version)-lts-lgpl
 qt_details_top_cmakelists_file_name := CMakeLists.txt
 qt_details_top_cmakelists_download_file := $(qt_details_top_cmakelists_file_name)
 qt_details_top_cmakelists_sha256_hash := 54e9a4e554da37792446dda4f52bc308407b01a34bcc3afbad58e4e0f71fac9b

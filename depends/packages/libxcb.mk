@@ -1,6 +1,6 @@
 package=libxcb
 $(package)_version=1.17.0
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://xcb.freedesktop.org/dist
 $(package)_file_name=$(package)-$($(package)_version).tar.gz
 $(package)_sha256_hash=2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85
 $(package)_dependencies=xcb_proto libXau

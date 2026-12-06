@@ -1,6 +1,6 @@
 package=freetype
 $(package)_version=2.11.1
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://download.savannah.gnu.org/releases/$(package)
 $(package)_file_name=$(package)-$($(package)_version).tar.gz
 $(package)_sha256_hash=f8db94d307e9c54961b39a1cc799a67d46681480696ed72ecf78d4473770f09b
 $(package)_build_subdir=build
