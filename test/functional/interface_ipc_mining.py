@@ -352,7 +352,7 @@ class IPCMiningTest(BitcoinTestFramework):
             self.log.debug("Enforce minimum reserved weight for IPC clients too")
             opts.blockReservedWeight = 0
             await assert_create_new_block_fails(ctx, mining, opts,
-                "block_reserved_weight (0) is lower than minimum safety value of (2000)")
+                "block_reserved_weight (0) is lower than minimum safety value of (1000)")
 
         async def async_routine_check_max_reserved_weight():
             self.log.debug("Enforce maximum reserved weight for IPC clients too")
