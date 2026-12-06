@@ -220,7 +220,8 @@ class ZMQTest (BitcoinTestFramework):
             assert block.is_valid()
             assert_equal(block.vtx[0].txid_hex, tx.txid_hex)
             assert_equal(len(block.vtx), 1)
-            assert_equal(genhashes[x], hash256_reversed(hex[:80]).hex())
+            # Riecoin: the Block Header is 112 bytes long (8 bytes nTime, 256 bits nNonce)
+            assert_equal(genhashes[x], hash256_reversed(hex[:112]).hex())
 
             # Should receive the generated block hash.
             hash = hashblock.receive().hex()
@@ -418,7 +419,10 @@ class ZMQTest (BitcoinTestFramework):
         bump_txid = self.nodes[0].sendrawtransaction(orig_tx['tx'].serialize().hex())
         # Mine the pre-bump tx
         txs_to_add = [orig_tx['hex']] + [tx['hex'] for tx in more_tx]
-        block = create_block(int(self.nodes[0].getbestblockhash(), 16), height=self.nodes[0].getblockcount() + 1, txlist=txs_to_add)
+        # Riecoin: create_block() defaults to a timestamp 150 s in the future, after which the node could not generate the next block
+        # (a block may not be more than 15 s older than its parent), so use the tip time + 1 instead.
+        tip_hash = self.nodes[0].getbestblockhash()
+        block = create_block(int(tip_hash, 16), height=self.nodes[0].getblockcount() + 1, ntime=self.nodes[0].getblockheader(tip_hash)["time"] + 1, txlist=txs_to_add)
         add_witness_commitment(block)
         block.solve()
         assert_equal(self.nodes[0].submitblock(block.serialize().hex()), None)

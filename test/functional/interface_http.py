@@ -856,7 +856,8 @@ class HTTPBasicsTest (BitcoinTestFramework):
         # Request the big block JSON once to check its size and establish the connection
         URI = f"/rest/block/{big_block_hash}.json"
         response_body_size = len(conn.get(URI).read())
-        assert response_body_size > 7 * 1024 * 1024, f"Big block JSON response size is {response_body_size} bytes"
+        # Riecoin: blocks are limited to 500 kB (MAX_BLOCK_WEIGHT = 2000000), so the JSON of a full block is about 3.8 MB rather than Bitcoin's > 7 MB
+        assert response_body_size > 3.5 * 1024 * 1024, f"Big block JSON response size is {response_body_size} bytes"
 
         # Prepare a batch of requests. We want to fill up at
         # least one server-side read operation (about 65kB, see HTTPRemoteClient::Receive()).

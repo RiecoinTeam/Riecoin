@@ -868,7 +868,7 @@ class FullBlockTest(BitcoinTestFramework):
         # self.send_blocks([b61], success=False, reject_reason='bad-txns-BIP30', reconnect=True)
         self.send_blocks([b61], success=False, reject_reason='bad-cb-height', reconnect=True)
 
-        """Test does not make sense anymore, create valid Blocks instead. Adjust or delete after carefully investigating the whole thing.
+        r"""Test does not make sense anymore, create valid Blocks instead. Adjust or delete after carefully investigating the whole thing.
         # Test BIP30 (allow duplicate if spent)
         #
         # -> b57 (16) -> b60 ()

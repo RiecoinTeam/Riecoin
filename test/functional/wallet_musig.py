@@ -251,7 +251,10 @@ class WalletMuSigTest(BitcoinTestFramework):
                 utxo = wallet.listunspent()[0]
             else:
                 assert_equal(utxo, wallet.listunspent()[0])
-        psbt = wallets[0].walletcreatefundedpsbt(outputs=[{self.def_wallet.getnewaddress(): 5}], inputs=[utxo], change_type="bech32m", changePosition=1, locktime=self.nodes[0].getblockcount())["psbt"]
+        # Riecoin: the wallet minimum feerate equals the minimum relay feerate (in Bitcoin, it is 10 times higher), and with an
+        # empty mempool the fee estimator returns exactly that floor. The wallet assumes a key path spend when estimating the
+        # size of a tr() input, so a script path spend would end up below the minimum relay feerate. Set the feerate explicitly.
+        psbt = wallets[0].walletcreatefundedpsbt(outputs=[{self.def_wallet.getnewaddress(): 5}], inputs=[utxo], change_type="bech32m", changePosition=1, locktime=self.nodes[0].getblockcount(), fee_rate=10)["psbt"]
 
         dec_psbt = self.nodes[0].decodepsbt(psbt)
         assert_equal(len(dec_psbt["inputs"]), 1)

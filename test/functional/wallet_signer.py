@@ -119,7 +119,6 @@ class WalletSignerTest(BitcoinTestFramework):
             -4,
             "Error: sendtoaddress and sendmany are not supported for wallets with external signers; use send instead",
             hww.sendmany,
-            "",
             {self.nodes[0].getnewaddress(): 0.01},
         )
 

@@ -44,6 +44,8 @@ class PrivateBroadcastCompletionTest(BitcoinTestFramework):
         self.extra_args = [[
             "-privatebroadcast",
             f"-proxy={self.proxy.conf.addr[0]}:{self.proxy.conf.addr[1]}",
+            "-listenonion",
+            "-onion",
         ]]
         super().setup_nodes()
 
