@@ -166,10 +166,10 @@ if(ENABLE_WALLET)
   if(BUILD_WALLET_TOOL)
     add_executable(riecoin-wallet
       riecoin-wallet.cpp
+      riecoin-wallet-res.rc
       init/riecoin-wallet.cpp
       wallet/wallettool.cpp
     )
-    add_windows_resources(riecoin-wallet riecoin-wallet-res.rc)
     add_windows_application_manifest(riecoin-wallet)
     target_link_libraries(riecoin-wallet
       core_interface
@@ -248,7 +248,9 @@ add_library(riecoin_node STATIC EXCLUDE_FROM_ALL
   noui.cpp
   policy/ephemeral_policy.cpp
   policy/fees/block_policy_estimator.cpp
-  policy/fees/block_policy_estimator_args.cpp
+  policy/fees/estimator_args.cpp
+  policy/fees/estimator_man.cpp
+  policy/fees/mempool_estimator.cpp
   policy/packages.cpp
   policy/rbf.cpp
   policy/settings.cpp
@@ -289,10 +291,7 @@ target_link_libraries(riecoin_node
     leveldb
     minisketch
     univalue
-    Boost::headers
-    $<TARGET_NAME_IF_EXISTS:libevent::core>
-    $<TARGET_NAME_IF_EXISTS:libevent::extra>
-    $<TARGET_NAME_IF_EXISTS:libevent::pthreads>
+    $<TARGET_NAME_IF_EXISTS:Boost::headers>
     $<TARGET_NAME_IF_EXISTS:GMP::GMP>
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
 )
@@ -306,8 +305,10 @@ endif()
 
 # Riecoin wrapper executable that can call other executables.
 if(BUILD_BITCOIN_BIN)
-  add_executable(riecoin riecoin.cpp)
-  add_windows_resources(riecoin riecoin-res.rc)
+  add_executable(riecoin
+    riecoin.cpp
+    riecoin-res.rc
+  )
   add_windows_application_manifest(riecoin)
   target_link_libraries(riecoin core_interface riecoin_common riecoin_util)
   install_binary_component(riecoin HAS_MANPAGE)
@@ -317,9 +318,9 @@ endif()
 if(BUILD_DAEMON)
   add_executable(riecoind
     riecoind.cpp
+    riecoind-res.rc
     init/riecoind.cpp
   )
-  add_windows_resources(riecoind riecoind-res.rc)
   add_windows_application_manifest(riecoind)
   target_link_libraries(riecoind
     core_interface
@@ -356,8 +357,11 @@ target_link_libraries(riecoin_cli
 
 # Riecoin Core RPC client
 if(BUILD_CLI)
-  add_executable(riecoin-cli riecoin-cli.cpp init/basic.cpp)
-  add_windows_resources(riecoin-cli riecoin-cli-res.rc)
+  add_executable(riecoin-cli
+    riecoin-cli.cpp
+    riecoin-cli-res.rc
+    init/basic.cpp
+  )
   add_windows_application_manifest(riecoin-cli)
   target_link_libraries(riecoin-cli
     core_interface
@@ -371,8 +375,10 @@ endif()
 
 
 if(BUILD_TX)
-  add_executable(riecoin-tx riecoin-tx.cpp)
-  add_windows_resources(riecoin-tx riecoin-tx-res.rc)
+  add_executable(riecoin-tx
+    riecoin-tx.cpp
+    riecoin-tx-res.rc
+  )
   add_windows_application_manifest(riecoin-tx)
   target_link_libraries(riecoin-tx
     core_interface

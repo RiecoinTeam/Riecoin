@@ -15,6 +15,7 @@
 #include <consensus/amount.h>
 #include <consensus/consensus.h>
 #include <core_io.h>
+#include <crypto/sha256.h>
 #include <key_io.h>
 #include <policy/policy.h>
 #include <primitives/transaction.h>
@@ -557,7 +558,7 @@ static CAmount AmountFromValue(const UniValue& value)
 {
     if (!value.isNum() && !value.isStr())
         throw std::runtime_error("Amount is not a number or string");
-    CAmount amount;
+    int64_t amount;
     if (!ParseFixedPoint(value.getValStr(), 8, &amount))
         throw std::runtime_error("Invalid amount");
     if (!MoneyRange(amount))
@@ -859,6 +860,7 @@ static int CommandLineRawTx(int argc, char* argv[])
 MAIN_FUNCTION
 {
     SetupEnvironment();
+    SHA256AutoDetect();
 
     try {
         int ret = AppInitRawTx(argc, argv);

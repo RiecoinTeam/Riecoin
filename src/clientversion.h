@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-static const int CLIENT_VERSION =
+inline constexpr int CLIENT_VERSION =
                                100 * CLIENT_VERSION_MONTH
                          +       1 * CLIENT_VERSION_REVISION;
 

@@ -6,6 +6,8 @@
 
 #include <core_io.h>
 #include <common/signmessage.h>
+
+#include <addresstype.h>
 #include <hash.h>
 #include <key.h>
 #include <key_io.h>
@@ -13,10 +15,11 @@
 #include <script/interpreter.h>
 #include <streams.h>
 #include <uint256.h>
+#include <util/check.h>
 #include <util/strencodings.h>
 
-#include <cassert>
 #include <optional>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>

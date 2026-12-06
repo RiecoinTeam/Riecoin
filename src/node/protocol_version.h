@@ -11,12 +11,21 @@
  * network protocol versioning
  */
 
-static const int PROTOCOL_VERSION = CLIENT_VERSION;
+inline constexpr int PROTOCOL_VERSION = CLIENT_VERSION;
 
 //! initial proto version, to be increased after version/verack negotiation
-static const int INIT_PROTO_VERSION = 209;
+inline constexpr int INIT_PROTO_VERSION = 209;
 
 //! disconnect from peers older than this proto version
-static const int MIN_PEER_PROTO_VERSION = 70016;
+inline constexpr int MIN_PEER_PROTO_VERSION = 70016;
+
+//! "wtxidrelay" message type for wtxid-based relay starts with this version.
+//! All supported peers have it; only kept as the fixed version advertised by private broadcast connections.
+inline constexpr int WTXID_RELAY_VERSION = 70016;
+
+//! "feature" message type for feature negotiation (BIP434) starts with this version.
+//! Riecoin uses the client version as protocol version: older Riecoin nodes advertise versions
+//! greater than Bitcoin's 70017 without supporting it, so this is the first client version with support.
+inline constexpr int FEATURE_VERSION = 260601;
 
 #endif // BITCOIN_NODE_PROTOCOL_VERSION_H

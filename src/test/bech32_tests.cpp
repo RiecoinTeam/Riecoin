@@ -52,6 +52,7 @@ BOOST_AUTO_TEST_CASE(bech32m_testvectors_invalid)
         "1p2gdwpf",
         "abcdef1l7aum6echk45nj2s0wdvt2fg8x9yrzpqzd3ryx",
         "test1zg69v7y60n00qy352euf40x77qcusag6",
+        std::string(100, 'q'),
     };
     static const std::pair<std::string, std::vector<int>> ERRORS[] = {
         {"Invalid character or mixed case", {0}},
@@ -70,6 +71,7 @@ BOOST_AUTO_TEST_CASE(bech32m_testvectors_invalid)
         {"Invalid separator position", {0}},
         {"Invalid Bech32m checksum", {21}},
         {"Invalid Bech32m checksum", {13, 32}},
+        {"Bech32 string too long", {90}},
     };
     static_assert(std::size(CASES) == std::size(ERRORS), "Bech32m CASES and ERRORS should have the same length");
 
