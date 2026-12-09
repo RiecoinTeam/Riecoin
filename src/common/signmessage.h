@@ -11,12 +11,15 @@
 #include <primitives/transaction.h>
 #include <uint256.h>
 
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 class CKey;
 
 extern const std::string MESSAGE_MAGIC;
+extern const std::string CODE_MESSAGE_PREFIX;
 
 enum class MessageSignatureFormat {
     //! Legacy format, which only works on legacy addresses
@@ -59,9 +62,11 @@ enum class MessageVerificationResult {
     //
 
     //! The message has set timelocks but is otherwise valid (BIP-322)
+    //! Callers that need a plain yes/no answer must not treat this as OK.
     OK_TIMELOCKED,
 
     //! The validator was unable to check the scripts (BIP-322)
+    //! This is not a successful verification.
     INCONCLUSIVE,
 
     //! Some check failed (BIP-322)
@@ -96,6 +101,14 @@ bool MessageSign(
     const CKey& privkey,
     const std::string& message,
     std::string& signature);
+
+/**
+ * Message signed by generatecode and checked by verifycode.
+ * @param[in] context Service name or server challenge the code is bound to. If empty, the message is only the
+ *                    timestamp (historical behaviour, not bound to anything).
+ * @param[in] timestamp UNIX time in seconds, rounded down to the minute by this function.
+ * @return the timestamp alone if the context is empty, else "Riecoin Code:" + context + ":" + timestamp. */
+std::string CodeMessage(const std::string& context, uint64_t timestamp);
 
 /**
  * Hashes a message for signing and verification in a manner that prevents

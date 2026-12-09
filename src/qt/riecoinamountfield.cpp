@@ -22,6 +22,8 @@ RiecoinAmountField::RiecoinAmountField(QWidget *parent): QLineEdit(parent)
     QLocale amountLocale(QLocale::C);
     amountLocale.setNumberOptions(QLocale::RejectGroupSeparator);
     amountValidator->setLocale(amountLocale);
+    // Plain Decimals Only, No Scientific Notation Such As 1e6
+    amountValidator->setNotation(QDoubleValidator::StandardNotation);
     setValidator(amountValidator);
 
     installEventFilter(this);
@@ -55,7 +57,19 @@ void RiecoinAmountField::setValue(const CAmount& value) {
 CAmount RiecoinAmountField::parse(const QString &text, bool *valid_out) const
 {
     CAmount val = 0;
-    bool valid = ParseFixedPoint(text.toStdString(), 8, &val);
+    // Only Digits And A Single Decimal Point Are Allowed: ParseFixedPoint Would Also Accept A Sign And An Exponent (1e6 = 1000000),
+    // And Text Set Programmatically Or Pasted May Bypass The Validator.
+    bool plainDecimal(!text.isEmpty());
+    int decimalPoints(0);
+    for (const QChar c : text) {
+        if (c == QLatin1Char('.'))
+            decimalPoints++;
+        else if (c < QLatin1Char('0') || c > QLatin1Char('9'))
+            plainDecimal = false;
+    }
+    if (decimalPoints > 1)
+        plainDecimal = false;
+    bool valid = plainDecimal && ParseFixedPoint(text.toStdString(), 8, &val);
     if (valid) {
         if (val < m_min_amount || val > m_max_amount)
             valid = false;

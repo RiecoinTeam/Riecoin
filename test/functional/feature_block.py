@@ -90,6 +90,11 @@ class FullBlockTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
         self.setup_clean_chain = True
+        self.extra_args = [[
+            # Override the functional-test default of 1 thread to exercise the multi-threaded
+            # prevout prefetching path in this block-heavy test.
+            '-prevoutfetchthreads=8',
+        ]]
 
     def add_options(self, parser):
         parser.add_argument("--skipreorg", action='store_true', dest="skip_reorg", help="Skip the large re-org test", default=False)
@@ -863,7 +868,7 @@ class FullBlockTest(BitcoinTestFramework):
         # self.send_blocks([b61], success=False, reject_reason='bad-txns-BIP30', reconnect=True)
         self.send_blocks([b61], success=False, reject_reason='bad-cb-height', reconnect=True)
 
-        """Test does not make sense anymore, create valid Blocks instead. Adjust or delete after carefully investigating the whole thing.
+        r"""Test does not make sense anymore, create valid Blocks instead. Adjust or delete after carefully investigating the whole thing.
         # Test BIP30 (allow duplicate if spent)
         #
         # -> b57 (16) -> b60 ()

@@ -11,9 +11,12 @@
 #include <qt/platformstyle.h>
 #include <qt/walletmodel.h>
 
+#include <common/signmessage.h>
 #include <key_io.h>
 #include <wallet/wallet.h>
 
+#include <chrono>
+#include <string>
 #include <vector>
 
 #include <QClipboard>
@@ -36,6 +39,8 @@ GenerateCodeDialog::GenerateCodeDialog(const PlatformStyle *_platformStyle, QWid
     timer->start();
     lastUpdate = 0ULL;
     oldAddress = "";
+    context = "";
+    oldContext = "";
 }
 
 GenerateCodeDialog::~GenerateCodeDialog()
@@ -69,6 +74,12 @@ void GenerateCodeDialog::on_copyCodeButton_clicked()
     GUIUtil::setClipboard(ui->code->toPlainText());
 }
 
+void GenerateCodeDialog::on_contextIn_editingFinished()
+{
+    // The Context is Only Applied Once Typed Entirely, to Not Sign (and Ask to Unlock the Wallet) for Every Character
+    context = ui->contextIn->text().toStdString();
+}
+
 constexpr uint64_t codeRefreshInterval(60ULL);
 void GenerateCodeDialog::refresh()
 {
@@ -83,7 +94,16 @@ void GenerateCodeDialog::refresh()
         return;
     }
 
-    if (lastUpdate - codeTimestamp < 60ULL && address == oldAddress) {
+    if (ui->contextIn->text().toStdString() != context) {
+        // Never Show a Code Made for Another Context Than the Displayed One
+        ui->statusLabel->setText(tr("Press Enter in the context field to generate the code."));
+        ui->code->setText(QString::fromStdString("-"));
+        ui->codeQr->setQR("INVALID", "INVALID");
+        lastUpdate = 0ULL;
+        return;
+    }
+
+    if (lastUpdate - codeTimestamp < 60ULL && address == oldAddress && context == oldContext) {
         ui->statusLabel->setText(tr(("Refresh in " + std::to_string(codeRefreshInterval - (timestamp % codeRefreshInterval)) + " s").c_str()));
         return;
     }
@@ -91,6 +111,7 @@ void GenerateCodeDialog::refresh()
     ui->codeQr->setQR("INVALID", "INVALID");
     lastUpdate = timestamp;
     oldAddress = address;
+    oldContext = context;
 
     WalletModel::UnlockContext ctx(model->requestUnlock());
     if (!ctx.isValid()) {
@@ -99,7 +120,7 @@ void GenerateCodeDialog::refresh()
     }
 
     std::string signature;
-    SigningResult res = model->wallet().signMessage(MessageSignatureFormat::SIMPLE, std::to_string(codeTimestamp), destination, signature);
+    SigningResult res = model->wallet().signMessage(MessageSignatureFormat::SIMPLE, CodeMessage(context, codeTimestamp), destination, signature);
 
     QString error;
     switch (res) {

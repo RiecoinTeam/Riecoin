@@ -11,7 +11,7 @@
 //
 // It is part of the libbitcoinkernel project.
 
-#include <kernel/bitcoinkernel_wrapper.h>
+#include <kernel/riecoinkernel_wrapper.h>
 
 #include <cassert>
 #include <charconv>
@@ -93,7 +93,7 @@ public:
             case BlockValidationResult::TIME_FUTURE:
                 std::cout << "block timestamp was in the future (or our clock is bad)" << std::endl;
                 break;
-            case BlockValidationResult::BLOCK_CHECKPOINT:
+            case BlockValidationResult::CHECKPOINT:
                 std::cerr << "the block failed to meet one of our checkpoints" << std::endl;
                 break;
             }

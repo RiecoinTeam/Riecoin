@@ -13,7 +13,7 @@
 typedef int64_t CAmount;
 
 /** The amount of riemanns in one RIC. */
-static constexpr CAmount COIN = 100000000;
+inline constexpr CAmount COIN{100'000'000};
 
 /** No amount larger than this (in riemanns) is valid.
  *
@@ -24,7 +24,7 @@ static constexpr CAmount COIN = 100000000;
  * critical; in unusual circumstances like an overflow bug that could allow
  * for the creation of coins out of thin air modification could lead to a fork.
  * */
-static constexpr CAmount MAX_MONEY = 84000000 * COIN;
+inline constexpr CAmount MAX_MONEY{84'000'000 * COIN};
 inline bool MoneyRange(const CAmount& nValue) { return (nValue >= 0 && nValue <= MAX_MONEY); }
 
 #endif // BITCOIN_CONSENSUS_AMOUNT_H

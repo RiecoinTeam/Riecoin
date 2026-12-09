@@ -6,9 +6,14 @@
 """Test createwallet arguments.
 """
 import os
+try:
+    import sqlite3
+except ImportError:
+    sqlite3 = None
 import stat
 
 from test_framework.descriptors import descsum_create
+from test_framework.extendedkey import ExtendedPrivateKey
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_equal,
@@ -44,6 +49,35 @@ class CreateWalletTest(BitcoinTestFramework):
         # Reset directory permissions for cleanup
         dir_path.chmod(original_dir_perms)
 
+    def test_non_descriptor_wallet_refused(self, node):
+        self.log.info("Test that a wallet database without the descriptor flag is refused at load")
+        if sqlite3 is None:
+            self.log.warning("Skipping non-descriptor wallet test: sqlite3 Python module not available")
+            return
+        flags_key = b"\x05flags"
+        error_message = "Wallet is not a descriptor wallet"
+        for wallet_name, remove_record in [("no_desc_flag", False), ("no_flags_record", True)]:
+            node.createwallet(wallet_name)
+            node.unloadwallet(wallet_name)
+            conn = sqlite3.connect(node.wallets_path / wallet_name / "wallet.dat")
+            with conn:
+                if remove_record:
+                    conn.execute("DELETE FROM main WHERE key = ?", (flags_key,))
+                else:
+                    # Keep Only last_hardened_xpub_cached (Bit 2), Clear descriptor_wallet (Bit 34)
+                    conn.execute("UPDATE main SET value = ? WHERE key = ?", ((1 << 2).to_bytes(8, "little"), flags_key))
+            conn.close()
+            assert_raises_rpc_error(-4, error_message, node.loadwallet, wallet_name)
+            assert wallet_name not in node.listwallets()
+        # A Stale -wallet Entry For Such A Wallet Must Only Be Skipped With A Warning At Startup, Not Prevent The Node From Starting
+        self.restart_node(0, extra_args=["-wallet=no_desc_flag"])
+        assert "no_desc_flag" not in node.listwallets()
+        self.stop_node(0, expected_stderr="Warning: Skipping wallet no_desc_flag: Wallet is not a descriptor wallet. Legacy wallets are not supported by this version and must be migrated with an older release, otherwise the wallet file is damaged.")
+        self.start_node(0)
+        # The Node Must Still Be Running And Usable
+        node.createwallet("after_non_descriptor")
+        node.get_wallet_rpc("after_non_descriptor").encryptwallet("pass")
+        node.unloadwallet("after_non_descriptor")
 
     def run_test(self):
         node = self.nodes[0]
@@ -98,12 +132,12 @@ class CreateWalletTest(BitcoinTestFramework):
         assert_raises_rpc_error(-4, "Error: This wallet has no available keys", w3.getnewaddress)
         # Set the seed
         w3.importdescriptors([{
-            'desc': descsum_create('tr(tprv8ZgxMBicQKsPcwuZGKp8TeWppSuLMiLe2d9PupB14QpPeQsqoj3LneJLhGHH13xESfvASyd4EFLJvLrG8b7DrLxEuV7hpF9uUc6XruKA1Wq/0h/*)'),
+            'desc': descsum_create(f'tr({ExtendedPrivateKey.generate().to_string()}/0h/*)'),
             'timestamp': 'now',
             'active': True
         },
         {
-            'desc': descsum_create('tr(tprv8ZgxMBicQKsPcwuZGKp8TeWppSuLMiLe2d9PupB14QpPeQsqoj3LneJLhGHH13xESfvASyd4EFLJvLrG8b7DrLxEuV7hpF9uUc6XruKA1Wq/1h/*)'),
+            'desc': descsum_create(f'tr({ExtendedPrivateKey.generate().to_string()}/1h/*)'),
             'timestamp': 'now',
             'active': True,
             'internal': True
@@ -125,12 +159,12 @@ class CreateWalletTest(BitcoinTestFramework):
         with WalletUnlock(w4, "pass"):
             # Now set a seed and it should work. Wallet should also be encrypted
             w4.importdescriptors([{
-                'desc': descsum_create('tr(tprv8ZgxMBicQKsPcwuZGKp8TeWppSuLMiLe2d9PupB14QpPeQsqoj3LneJLhGHH13xESfvASyd4EFLJvLrG8b7DrLxEuV7hpF9uUc6XruKA1Wq/0h/*)'),
+                'desc': descsum_create(f'tr({ExtendedPrivateKey.generate().to_string()}/0h/*)'),
                 'timestamp': 'now',
                 'active': True
             },
             {
-                'desc': descsum_create('tr(tprv8ZgxMBicQKsPcwuZGKp8TeWppSuLMiLe2d9PupB14QpPeQsqoj3LneJLhGHH13xESfvASyd4EFLJvLrG8b7DrLxEuV7hpF9uUc6XruKA1Wq/1h/*)'),
+                'desc': descsum_create(f'tr({ExtendedPrivateKey.generate().to_string()}/1h/*)'),
                 'timestamp': 'now',
                 'active': True,
                 'internal': True
@@ -199,6 +233,8 @@ class CreateWalletTest(BitcoinTestFramework):
         # Should be logged when loading.
         with node.assert_debug_log(expected_msgs=[version_message]):
             node.loadwallet("version_check")
+
+        self.test_non_descriptor_wallet_refused(node)
 
 if __name__ == '__main__':
     CreateWalletTest(__file__).main()

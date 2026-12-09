@@ -7,6 +7,9 @@
 
 #include <QDialog>
 
+#include <cstdint>
+#include <string>
+
 class PlatformStyle;
 class WalletModel;
 
@@ -29,11 +32,14 @@ private:
     const PlatformStyle *platformStyle;
     QTimer *timer;
     std::string oldAddress;
+    std::string context; // Context Applied to the Code (Empty: Historical Code Without Context)
+    std::string oldContext;
     uint64_t lastUpdate;
 
 private Q_SLOTS:
     void on_addressBookButton_clicked();
     void on_copyCodeButton_clicked();
+    void on_contextIn_editingFinished();
     void refresh();
 };
 

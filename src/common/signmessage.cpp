@@ -6,6 +6,8 @@
 
 #include <core_io.h>
 #include <common/signmessage.h>
+
+#include <addresstype.h>
 #include <hash.h>
 #include <key.h>
 #include <key_io.h>
@@ -13,10 +15,12 @@
 #include <script/interpreter.h>
 #include <streams.h>
 #include <uint256.h>
+#include <util/check.h>
 #include <util/strencodings.h>
 
-#include <cassert>
+#include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>
@@ -26,6 +30,11 @@
  * inadvertently signing a transaction.
  */
 const std::string MESSAGE_MAGIC = "Riecoin Signed Message:\n";
+
+/**
+ * Prefix of the message signed for an authentication code bound to a context.
+ */
+const std::string CODE_MESSAGE_PREFIX = "Riecoin Code:";
 
 /**
  * BIP-322 tagged hash
@@ -42,7 +51,9 @@ static constexpr script_verify_flags BIP322_REQUIRED_FLAGS =
 |   SCRIPT_VERIFY_P2SH
 |   SCRIPT_VERIFY_WITNESS
 |   SCRIPT_VERIFY_TAPROOT
-|   SCRIPT_VERIFY_MINIMALIF;
+|   SCRIPT_VERIFY_MINIMALIF
+|   SCRIPT_VERIFY_CHECKLOCKTIMEVERIFY // A timelocked branch can only be satisfied with the matching nLockTime/nSequence, which is then reported as OK_TIMELOCKED
+|   SCRIPT_VERIFY_CHECKSEQUENCEVERIFY;
 
 static constexpr script_verify_flags BIP322_INCONCLUSIVE_FLAGS =
     SCRIPT_VERIFY_DISCOURAGE_OP_SUCCESS
@@ -57,6 +68,11 @@ MessageVerificationResult MessageVerifyBIP322(
     const std::string& message,
     MessageVerificationResult legacyError)
 {
+    // Destinations that do not commit to any key or script (anyone can satisfy them) can never prove anything
+    if (std::holds_alternative<PayToAnchor>(destination) || std::holds_alternative<WitnessUnknown>(destination)) {
+        return MessageVerificationResult::ERR_ADDRESS_NO_KEY;
+    }
+
     auto txs = BIP322Txs::Create(destination, message, legacyError, signature);
     if (!txs) return legacyError;
 
@@ -80,7 +96,8 @@ MessageVerificationResult MessageVerifyBIP322(
         return MessageVerificationResult::INCONCLUSIVE;
     }
 
-    if (!VerifyScript(scriptSig, to_spend.vout[0].scriptPubKey, &witness, BIP322_INCONCLUSIVE_FLAGS, sigcheck)) {
+    // The required flags must be kept here, otherwise the witness program is not evaluated at all and the upgradable rules are never checked
+    if (!VerifyScript(scriptSig, to_spend.vout[0].scriptPubKey, &witness, BIP322_REQUIRED_FLAGS | BIP322_INCONCLUSIVE_FLAGS, sigcheck)) {
         return MessageVerificationResult::INCONCLUSIVE;
     }
 
@@ -105,6 +122,11 @@ MessageVerificationResult MessageVerify(
     CTxDestination destination = DecodeDestination(address);
     if (!IsValidDestination(destination)) {
         return MessageVerificationResult::ERR_INVALID_ADDRESS;
+    }
+
+    // Anyone can spend these (no key or script commitment), so no signature can be meaningful
+    if (std::holds_alternative<PayToAnchor>(destination) || std::holds_alternative<WitnessUnknown>(destination)) {
+        return MessageVerificationResult::ERR_ADDRESS_NO_KEY;
     }
 
     if (std::get_if<WitnessV0KeyHash>(&destination) == nullptr) {
@@ -147,6 +169,14 @@ bool MessageSign(
     signature = EncodeBase64(signature_bytes);
 
     return true;
+}
+
+std::string CodeMessage(const std::string& context, uint64_t timestamp)
+{
+    const std::string strTimestamp(std::to_string(timestamp - (timestamp % 60)));
+    // Without context, the message is the bare timestamp as it always was, so existing services keep working
+    if (context.empty()) return strTimestamp;
+    return CODE_MESSAGE_PREFIX + context + ":" + strTimestamp;
 }
 
 uint256 MessageHash(const std::string& message, MessageSignatureFormat format)

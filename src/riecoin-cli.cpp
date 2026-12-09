@@ -105,7 +105,7 @@ void HTTPResponseHeaders::Read(util::LineReader& reader)
     // Headers https://httpwg.org/specs/rfc9110.html#rfc.section.6.3
     // A sequence of Field Lines https://httpwg.org/specs/rfc9110.html#rfc.section.5.2
     while (auto maybe_line = reader.ReadLine()) {
-        const std::string& line = *maybe_line;
+        const std::string_view line = *maybe_line;
 
         // An empty line indicates end of the headers section https://www.rfc-editor.org/rfc/rfc2616#section-4
         if (line.empty()) return;
@@ -172,7 +172,7 @@ static void SetupCliArgs(ArgsManager& argsman)
     argsman.AddArg("-rpcuser=<user>", "Username for JSON-RPC connections", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-rpcwait", "Wait for RPC server to start", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-rpcwaittimeout=<n>", strprintf("Timeout in seconds to wait for the RPC server to start, or 0 for no timeout. (default: %d)", DEFAULT_WAIT_CLIENT_TIMEOUT), ArgsManager::ALLOW_ANY | ArgsManager::DISALLOW_NEGATION, OptionsCategory::OPTIONS);
-    argsman.AddArg("-rpcwallet=<walletname>", "Send RPC for non-default wallet on RPC server (needs to exactly match corresponding -wallet option passed to riecoind). This changes the RPC endpoint used, e.g. http://127.0.0.1:8332/wallet/<walletname>", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
+    argsman.AddArg("-rpcwallet=<walletname>", "Send RPC for non-default wallet on RPC server (needs to exactly match corresponding -wallet option passed to riecoind). This changes the RPC endpoint used, e.g. http://127.0.0.1:28332/wallet/<walletname>", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-stdin", "Read extra arguments from standard input, one per line until EOF/Ctrl-D (recommended for sensitive information such as passphrases). When combined with -stdinrpcpass, the first line from standard input is used for the RPC password.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-stdinrpcpass", "Read RPC password from standard input as a single line. When combined with -stdin, the first line from standard input is used for the RPC password. When combined with -stdinwalletpassphrase, -stdinrpcpass consumes the first line, and -stdinwalletpassphrase consumes the second.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
     argsman.AddArg("-stdinwalletpassphrase", "Read wallet passphrase from standard input as a single line. When combined with -stdin, the first line from standard input is used for the wallet passphrase.", ArgsManager::ALLOW_ANY, OptionsCategory::OPTIONS);
@@ -901,11 +901,11 @@ bool HTTPClient::SendRequest(std::string_view request)
         Sock::Event event{0};
         auto time_left = std::chrono::duration_cast<std::chrono::milliseconds>(
             deadline - std::chrono::steady_clock::now());
-        if (time_left.count() <= 0 || !m_socket->Wait(time_left, Sock::SEND, &event)) {
+        if (time_left.count() <= 0 || !m_socket->Wait(time_left, Sock::SendEvent, &event)) {
             return false;
         }
 
-        if (!(event & Sock::SEND)) {
+        if (!(event & Sock::SendEvent)) {
             continue;
         }
 
@@ -954,7 +954,7 @@ HTTPResponse HTTPClient::ReadResponse()
         throw HTTPError{"Failed to read status line"};
     }
 
-    const std::string& status_str = *status_line;
+    const std::string_view status_str = *status_line;
     // Minimum status line is "HTTP/X.Y NNN" (e.g. "HTTP/1.1 200"), 12 characters.
     if (status_str.size() < 12 || !status_str.starts_with("HTTP/")) {
         throw HTTPError{"Invalid status line"};
@@ -965,7 +965,7 @@ HTTPResponse HTTPClient::ReadResponse()
         throw HTTPError{"Invalid status line format"};
     }
 
-    std::string status_code_str = status_str.substr(space1 + 1, 3);
+    const std::string_view status_code_str = status_str.substr(space1 + 1, 3);
     auto status_code = ToIntegral<int>(status_code_str);
     if (!status_code) {
         throw HTTPError{"Invalid status code"};
@@ -1111,10 +1111,10 @@ std::optional<std::string> HTTPClient::Recv(const std::chrono::time_point<std::c
 {
     auto wait_for_readable{[this](std::chrono::milliseconds timeout) -> bool {
         Sock::Event event{0};
-        if (!m_socket->Wait(timeout, Sock::RECV, &event)) {
+        if (!m_socket->Wait(timeout, Sock::RecvEvent, &event)) {
             return false;
         }
-        return (event & Sock::RECV) != 0;
+        return (event & Sock::RecvEvent) != 0;
     }};
 
     auto time_left = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -1219,7 +1219,7 @@ static UniValue CallRPC(BaseRequestHandler* rh, const std::string& strMethod, co
         const std::string formatted_error{*e.what() ? strprintf(" (%s)", e.what()) : ""};
         throw CConnectionFailed(strprintf("Error while attempting to communicate with server %s:%d%s\n\n"
                     "Make sure the riecoind server is running and that you are connecting to the correct RPC port.\n"
-                    "Use \"bitcoin-cli -help\" for more info.",
+                    "Use \"riecoin-cli -help\" for more info.",
                     host, port, formatted_error));
     }
 

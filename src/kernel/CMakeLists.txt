@@ -66,6 +66,7 @@ add_library(riecoinkernel
   ../uint256.cpp
   ../util/chaintype.cpp
   ../util/check.cpp
+  ../util/exception.cpp
   ../util/expected.cpp
   ../util/feefrac.cpp
   ../util/fs.cpp
@@ -76,6 +77,7 @@ add_library(riecoinkernel
   ../util/signalinterrupt.cpp
   ../util/strencodings.cpp
   ../util/syserror.cpp
+  ../util/thread.cpp
   ../util/threadnames.cpp
   ../util/time.cpp
   ../util/tokenpipe.cpp
@@ -122,7 +124,7 @@ add_dependencies(libriecoinkernel riecoinkernel)
 
 get_target_property(riecoinkernel_type riecoinkernel TYPE)
 if(riecoinkernel_type STREQUAL "STATIC_LIBRARY")
-  target_compile_definitions(riecoinkernel PUBLIC RIECOINKERNEL_STATIC)
+  target_compile_definitions(riecoinkernel PUBLIC BITCOINKERNEL_STATIC)
 endif()
 
 configure_file(${PROJECT_SOURCE_DIR}/libriecoinkernel.pc.in ${PROJECT_BINARY_DIR}/libriecoinkernel.pc @ONLY)

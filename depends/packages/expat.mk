@@ -1,6 +1,6 @@
 package=expat
 $(package)_version=2.7.3
-$(package)_download_path=https://opecia.xyz/files/src/
+$(package)_download_path=https://github.com/libexpat/libexpat/releases/download/R_$(subst .,_,$($(package)_version))/
 $(package)_file_name=$(package)-$($(package)_version).tar.gz
 $(package)_sha256_hash=821ac9710d2c073eaf13e1b1895a9c9aa66c1157a99635c639fbff65cdbdd732
 $(package)_build_subdir=build

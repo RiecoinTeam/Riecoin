@@ -46,13 +46,17 @@ size_t CallOneOf(FuzzedDataProvider& fuzzed_data_provider, Callables... callable
 }
 
 template <typename Collection>
+auto PickIterator(FuzzedDataProvider& fuzzed_data_provider, Collection& col)
+{
+    const auto sz{col.size()};
+    assert(sz >= 1);
+    return std::next(col.begin(), fuzzed_data_provider.ConsumeIntegralInRange<decltype(sz)>(0, sz - 1));
+}
+
+template <typename Collection>
 auto& PickValue(FuzzedDataProvider& fuzzed_data_provider, Collection& col)
 {
-    auto sz{col.size()};
-    assert(sz >= 1);
-    auto it = col.begin();
-    std::advance(it, fuzzed_data_provider.ConsumeIntegralInRange<decltype(sz)>(0, sz - 1));
-    return *it;
+    return *PickIterator(fuzzed_data_provider, col);
 }
 
 template<typename B = uint8_t>
@@ -362,8 +366,9 @@ void ReadFromStream(FuzzedDataProvider& fuzzed_data_provider, Stream& stream) no
 
 inline void FinalizeHeader(CBlockHeader& header, const ChainstateManager& chainman)
 {
-    while (!CheckProofOfWork(header.GetHash(), header.nBits, chainman.GetParams().GetConsensus())) {
-        ++(header.nNonce);
+    header.nNonce = UintToArith256(uint256{"0000000000000000000000000000000000000000000000000000000000000002"});
+    while (!CheckProofOfWork(header.GetHashForPoW(), header.nBits, ArithToUint256(header.nNonce), chainman.GetParams().GetConsensus())) {
+        header.nNonce += 131072;
     }
 }
 

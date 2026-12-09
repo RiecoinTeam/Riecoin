@@ -20,31 +20,20 @@ function(setup_split_debug_script)
 endfunction()
 
 function(add_windows_deploy_target)
+  configure_file(${PROJECT_SOURCE_DIR}/cmake/script/GenerateWindowsInstaller.cmake.in ${PROJECT_BINARY_DIR}/GenerateWindowsInstaller.cmake USE_SOURCE_PERMISSIONS @ONLY)
   if(MINGW AND TARGET riecoin AND TARGET riecoin-qt AND TARGET riecoind AND TARGET riecoin-cli AND TARGET riecoin-tx AND TARGET riecoin-wallet AND TARGET test_riecoin)
-    find_program(MAKENSIS_EXECUTABLE makensis)
-    if(NOT MAKENSIS_EXECUTABLE)
-      add_custom_target(deploy
-        COMMAND ${CMAKE_COMMAND} -E echo "Error: NSIS not found"
-      )
-      return()
-    endif()
-
-    # TODO: Consider replacing this code with the CPack NSIS Generator.
-    #       See https://cmake.org/cmake/help/latest/cpack_gen/nsis.html
-    include(GenerateSetupNsi)
-    generate_setup_nsi()
     add_custom_command(
       OUTPUT ${PROJECT_BINARY_DIR}/riecoin-win64-setup.exe
-      COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/release
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoin>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-qt> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoin-qt>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoind> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoind>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-cli> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoin-cli>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-tx> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoin-tx>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-wallet> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:riecoin-wallet>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:test_riecoin> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:test_riecoin>
-      COMMAND ${MAKENSIS_EXECUTABLE} -V2 ${PROJECT_BINARY_DIR}/riecoin-win64-setup.nsi
-      VERBATIM
+      WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
+      COMMAND ${CMAKE_COMMAND} -E make_directory release
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin> -o release/$<TARGET_FILE_NAME:riecoin>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-qt> -o release/$<TARGET_FILE_NAME:riecoin-qt>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoind> -o release/$<TARGET_FILE_NAME:riecoind>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-cli> -o release/$<TARGET_FILE_NAME:riecoin-cli>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-tx> -o release/$<TARGET_FILE_NAME:riecoin-tx>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:riecoin-wallet> -o release/$<TARGET_FILE_NAME:riecoin-wallet>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:test_riecoin> -o release/$<TARGET_FILE_NAME:test_riecoin>
+      COMMAND ${CMAKE_COMMAND} -D BIN_DIR=release -D LIBEXEC_DIR=release -P GenerateWindowsInstaller.cmake
     )
     add_custom_target(deploy DEPENDS ${PROJECT_BINARY_DIR}/riecoin-win64-setup.exe)
   endif()
@@ -58,7 +47,7 @@ function(add_macos_deploy_target)
     file(CONFIGURE OUTPUT ${macos_app}/Contents/PkgInfo CONTENT "APPL????")
     # Populate Contents/Resources subdirectory.
     file(CONFIGURE OUTPUT ${macos_app}/Contents/Resources/empty.lproj CONTENT "")
-    configure_file(${PROJECT_SOURCE_DIR}/src/qt/res/icons/riecoin.icns ${macos_app}/Contents/Resources/riecoin.icns NO_SOURCE_PERMISSIONS COPYONLY)
+    configure_file(${PROJECT_SOURCE_DIR}/src/qt/res/icons/Riecoin.icns ${macos_app}/Contents/Resources/Riecoin.icns NO_SOURCE_PERMISSIONS COPYONLY)
     file(CONFIGURE OUTPUT ${macos_app}/Contents/Resources/Base.lproj/InfoPlist.strings
       CONTENT "{ CFBundleDisplayName = \"@CLIENT_NAME@\"; CFBundleName = \"@CLIENT_NAME@\"; }"
     )
