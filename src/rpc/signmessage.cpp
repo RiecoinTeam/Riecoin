@@ -26,7 +26,7 @@ static RPCMethod verifycode()
     return RPCMethod{"verifycode",
         "Verify a code.\n"
         "Services should always require a context made of their own recognizable name followed by a fresh random challenge (for\n"
-        "example \"riepool.org:5f3a9c\"), and remember the codes already accepted in order to reject reused ones. The name lets the\n"
+        "example \"example.org:5f3a9c\"), and remember the codes already accepted in order to reject reused ones. The name lets the\n"
         "user check which service the code is for, the challenge prevents codes prepared in advance. A code without context is only a\n"
         "signed timestamp, which is accepted by every service during the same minute and can also be produced with signmessage.\n"
         "signmessage and signmessagewithprivkey refuse messages starting with \"Riecoin Code:\", but older versions and other software\n"

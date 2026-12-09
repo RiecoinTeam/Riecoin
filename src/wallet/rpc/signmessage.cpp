@@ -85,7 +85,7 @@ RPCMethod generatecode()
         "from them for a minute chosen in advance. Without context, only the timestamp is signed (historical behaviour): such a code\n"
         "is accepted by every service during the same minute and can also be produced with signmessage.\n"
         "Services should always require a context made of their own recognizable name followed by a fresh random challenge (for\n"
-        "example \"riepool.org:5f3a9c\") and reject reused codes. Before generating a code, check that the context names the service\n"
+        "example \"example.org:5f3a9c\") and reject reused codes. Before generating a code, check that the context names the service\n"
         "you are logging in to: a context without the name of the service could have been obtained from another service." +
           HELP_REQUIRING_PASSPHRASE,
         {
